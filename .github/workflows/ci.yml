@@ -1,0 +1,41 @@
+name: Java 21 Maven CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["main", "master"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build & Test (JDK 21)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Eclipse Temurin JDK 21 with Maven cache
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Verify Maven & Java versions
+        run: |
+          java -version
+          mvn -version
+
+      - name: Run JUnit 5 unit, edge-case, and timing-budget tests
+        run: mvn -B -ntp test
+
+      - name: Package shaded executable JAR
+        run: mvn -B -ntp package -DskipTests
+
+      - name: Smoke-test CLI execution against 85,000 records
+        run: java -jar target/job-board-platform-1.0.0.jar --query "Senior Java" --remote --min-salary 100000 --limit 5
